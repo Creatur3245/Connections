@@ -1,0 +1,13 @@
+# Direct dependencies imported by the tracked notebook.
+# Resolve and lock exact versions for the target Kaggle/Colab runtime before release.
+numpy
+pandas
+scikit-learn
+optuna
+optuna-integration[xgboost]
+xgboost
+joblib
+shap
+matplotlib
+seaborn
+rdkit
