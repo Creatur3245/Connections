@@ -22,11 +22,26 @@ jobs:
       - name: Validate notebook and submission guards
         run: |
           python - <<'PY'
+          import ast
           import nbformat
 
           path = "Untitled4 (7).ipynb"
           nb = nbformat.read(path, as_version=4)
           nbformat.validate(nb)
+          syntax_errors = []
+          for cell_index, cell in enumerate(nb.cells):
+              if cell.cell_type != "code":
+                  continue
+              source = "".join(cell.get("source", [])) if isinstance(cell.get("source"), list) else cell.get("source", "")
+              if any(line.lstrip().startswith(("%", "!")) for line in source.splitlines()):
+                  continue
+              try:
+                  ast.parse(source)
+              except SyntaxError as exc:
+                  syntax_errors.append((cell_index, exc.lineno, exc.msg))
+          if syntax_errors:
+              raise SystemExit(f"Python syntax errors: {syntax_errors}")
+          print("PASS: Python AST syntax")
           code = "\n".join(
               "".join(cell.get("source", [])) if isinstance(cell.get("source"), list)
               else cell.get("source", "")
