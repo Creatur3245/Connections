@@ -1,0 +1,42 @@
+name: Validate notebook structure and data provenance guards
+
+on:
+  push:
+    branches: ["main", "audit/**"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install notebook validator
+        run: python -m pip install nbformat
+      - name: Validate notebook and submission guards
+        run: |
+          python - <<'PY'
+          import nbformat
+
+          path = "Untitled4 (7).ipynb"
+          nb = nbformat.read(path, as_version=4)
+          nbformat.validate(nb)
+          code = "\n".join(
+              "".join(cell.get("source", [])) if isinstance(cell.get("source"), list)
+              else cell.get("source", "")
+              for cell in nb.cells if cell.cell_type == "code"
+          )
+          assert "!pip install" not in code
+          assert "get_ipython().run_cell_id(" not in code
+          writes = code.count("submission_df.to_csv(")
+          guards = code.count('if globals().get("data_source") != "competition":')
+          assert writes == guards and writes > 0, (writes, guards)
+          assert 'data_source = "synthetic"' in code
+          print(f"PASS: nbformat; {writes} guarded submission writers")
+          PY
